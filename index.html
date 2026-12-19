@@ -224,6 +224,7 @@ main{max-width:1400px;margin:0 auto;padding:14px}
 <main>
   <div class="meta">
     <span id="count">Loading...</span>
+    <span id="synced" style="font-size:12px"></span>
     <label class="chk"><input type="checkbox" id="lowOnly"> Low / out of stock only</label>
   </div>
   <div id="grid" class="grid"></div>
@@ -392,16 +393,29 @@ function logout(reason) {
   $('login').classList.add('open'); $('pinInput').value = ''; setTimeout(function () { $('pinInput').focus(); }, 50);
 }
 
+function stockPending() { return Object.keys(S.pending).some(function (k) { return S.pending[k] > 0; }); }
+function userBusy() {
+  return S.loading || stockPending() || $('editOv').classList.contains('open') || $('lb').classList.contains('open');
+}
+function showSynced(ok) {
+  var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+  $('synced').textContent = ok === false ? 'Offline - retrying' : 'Synced ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  $('synced').style.color = ok === false ? '#b91c1c' : '';
+}
 function load(silent) {
   if (S.loading) return; S.loading = true;
   if (!silent) $('grid').innerHTML = '<div class="spin">Loading parts...</div>';
   call('api_getParts', [S.pin], function (r) {
     S.loading = false;
-    if (!r || !r.ok) { toast((r && r.error) || 'Could not load parts', true); return; }
-    S.parts = r.parts; S.cfg = r.config || S.cfg; S.lastLoad = Date.now();
+    if (!r || !r.ok) { if (!silent) toast((r && r.error) || 'Could not load parts', true); else showSynced(false); return; }
+    S.lastLoad = Date.now(); showSynced(true);
+    var sig = JSON.stringify(r.parts);
+    // Background refresh: skip if nothing changed, or if the user is mid-action
+    if (silent && (sig === S.sig || stockPending() || $('editOv').classList.contains('open'))) return;
+    S.sig = sig; S.parts = r.parts; S.cfg = r.config || S.cfg;
     S.parts.forEach(indexPart); sortParts(); render();
     $('login').classList.remove('open');
-  }, function () { S.loading = false; toast('Could not reach the server.', true); });
+  }, function () { S.loading = false; if (silent) showSynced(false); else toast('Could not reach the server.', true); });
 }
 
 /* ---------------- data ---------------- */
@@ -797,7 +811,7 @@ function bind() {
     call('api_getParts', [pin], function (r) {
       $('loginBtn').disabled = false;
       if (r && r.ok) {
-        S.pin = pin; store('apPin', pin); S.parts = r.parts; S.cfg = r.config || S.cfg; S.lastLoad = Date.now();
+        S.pin = pin; store('apPin', pin); S.sig = JSON.stringify(r.parts); showSynced(true); S.parts = r.parts; S.cfg = r.config || S.cfg; S.lastLoad = Date.now();
         S.parts.forEach(indexPart); sortParts(); render(); $('login').classList.remove('open');
       } else $('loginErr').textContent = (r && r.error) || 'Error';
     }, function () { $('loginBtn').disabled = false; $('loginErr').textContent = 'Could not reach the server. Check API_URL in config.js.'; });
@@ -812,8 +826,11 @@ function bind() {
     } else if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); qEl.focus(); qEl.select(); }
   });
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && S.pin && Date.now() - S.lastLoad > 60000) load(true);
+    if (!document.hidden && S.pin && Date.now() - S.lastLoad > 10000) load(true);
   });
+  window.addEventListener('focus', function () { if (S.pin && Date.now() - S.lastLoad > 10000) load(true); });
+  // Auto-refresh from the Google Sheet every 20 seconds while the page is open and visible
+  setInterval(function () { if (!document.hidden && S.pin && !userBusy()) load(true); }, 20000);
 }
 
 /* ---------------- start ---------------- */
