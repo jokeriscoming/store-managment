@@ -378,7 +378,10 @@ function call(fn, args, ok, fail) {
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // plain text = no CORS preflight
     body: JSON.stringify({ fn: fn, args: args }),
     signal: ctrl ? ctrl.signal : undefined
-  }).then(function (res) { return res.json(); }).then(function (r) {
+  }).then(function (res) { return res.text(); }).then(function (t) {
+    var r; try { r = JSON.parse(t); } catch (x) { throw new Error('NOTJSON'); }
+    return r;
+  }).then(function (r) {
     clearTimeout(to);
     if (r && r.ok === false && (r.error === 'AUTH' || r.error === 'LOCKED')) { logout(r.error); return; }
     ok(r);
@@ -393,6 +396,12 @@ function logout(reason) {
   $('login').classList.add('open'); $('pinInput').value = ''; setTimeout(function () { $('pinInput').focus(); }, 50);
 }
 
+function friendlyErr(e) {
+  var m = e && e.message || '';
+  if (m === 'no api') return 'config.js still has the placeholder. Paste your Apps Script Web app URL (ends in /exec) as API_URL in config.js and upload it to GitHub.';
+  if (m === 'NOTJSON') return 'Google answered, but not with the Parts API. In Apps Script: Deploy > Manage deployments > pencil icon > Who has access = "Anyone" > Version: New version > Deploy. Also make sure API_URL is the Web app URL ending in /exec.';
+  return 'Cannot reach the Parts API. Check your internet, and that API_URL in config.js is exactly the Web app URL ending in /exec (not the Sheet link or the editor link).';
+}
 function stockPending() { return Object.keys(S.pending).some(function (k) { return S.pending[k] > 0; }); }
 function userBusy() {
   return S.loading || stockPending() || $('editOv').classList.contains('open') || $('lb').classList.contains('open');
@@ -415,7 +424,12 @@ function load(silent) {
     S.sig = sig; S.parts = r.parts; S.cfg = r.config || S.cfg;
     S.parts.forEach(indexPart); sortParts(); render();
     $('login').classList.remove('open');
-  }, function () { S.loading = false; if (silent) showSynced(false); else toast('Could not reach the server.', true); });
+  }, function (e) {
+    S.loading = false;
+    if (silent) { showSynced(false); return; }
+    $('grid').innerHTML = '<div class="empty" style="grid-column:1/-1"><h3>Can\'t connect to your Google Sheet</h3><p>' +
+      esc(friendlyErr(e)) + '</p><button class="btn pri" onclick="location.reload()">Try again</button></div>';
+  });
 }
 
 /* ---------------- data ---------------- */
@@ -814,7 +828,7 @@ function bind() {
         S.pin = pin; store('apPin', pin); S.sig = JSON.stringify(r.parts); showSynced(true); S.parts = r.parts; S.cfg = r.config || S.cfg; S.lastLoad = Date.now();
         S.parts.forEach(indexPart); sortParts(); render(); $('login').classList.remove('open');
       } else $('loginErr').textContent = (r && r.error) || 'Error';
-    }, function () { $('loginBtn').disabled = false; $('loginErr').textContent = 'Could not reach the server. Check API_URL in config.js.'; });
+    }, function (e) { $('loginBtn').disabled = false; $('loginErr').textContent = friendlyErr(e); });
   });
 
   // keyboard & focus
