@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Parts Catalog</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="config.js"></script>
+<style>
+:root{
+  --navy:#0f172a; --navy2:#1e293b; --bg:#f1f5f9; --card:#fff; --ink:#0f172a; --muted:#64748b;
+  --line:#e2e8f0; --brand:#e11d48; --brand-d:#be123c; --ok:#15803d; --ok-bg:#dcfce7;
+  --bad:#b91c1c; --bad-bg:#fee2e2; --blue:#1d4ed8; --blue-bg:#dbeafe; --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans JP","Hiragino Sans",Meiryo,sans-serif;
+  background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+/* ---------- Header ---------- */
+.hdr{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:10px 14px 0;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.hdr-in{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.brand{order:1;margin-right:auto;font-weight:800;font-size:18px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand i{width:12px;height:12px;border-radius:50%;background:var(--brand);display:inline-block}
+.actions{order:2;display:flex;gap:8px}
+.searchbox{order:3;flex:1 1 100%;position:relative}
+.searchbox input{width:100%;height:46px;border-radius:12px;border:2px solid transparent;padding:0 42px 0 42px;font-size:16px;background:#fff;color:var(--ink);outline:none}
+.searchbox input:focus{border-color:var(--brand)}
+.searchbox .ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:16px;opacity:.55;pointer-events:none}
+.searchbox .clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;color:var(--muted);font-size:20px}
+.hbtn{height:40px;padding:0 14px;border-radius:10px;background:var(--navy2);color:#fff;font-weight:600;font-size:14px;white-space:nowrap;border:1px solid rgba(255,255,255,.12)}
+.hbtn:hover{background:#334155}
+.hbtn.primary{background:var(--brand);border-color:var(--brand)}
+.hbtn.primary:hover{background:var(--brand-d)}
+.hbtn .cnt{background:#fff;color:var(--brand);border-radius:999px;padding:1px 8px;margin-left:4px;font-weight:800}
+.hbtn .long{display:none}
+@media(min-width:760px){ .hbtn .long{display:inline} .hbtn .short{display:none} }
+@media(min-width:900px){
+  .searchbox{order:2;flex:1 1 auto;max-width:720px;margin:0 auto}
+  .actions{order:3}
+}
+.pills{max-width:1400px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;padding:10px 0 12px;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:0 0 auto;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.1);color:#e2e8f0;font-size:14px;font-weight:600;white-space:nowrap}
+.pill small{opacity:.7;font-weight:500;margin-left:4px}
+.pill.zero{opacity:.45}
+.pill.on{background:var(--brand);color:#fff}
+
+/* ---------- Main grid ---------- */
+main{max-width:1400px;margin:0 auto;padding:14px}
+.meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;color:var(--muted);font-size:14px;flex-wrap:wrap}
+.chk{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.chk input{width:18px;height:18px;accent-color:var(--brand)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.thumb{position:relative;display:block;width:100%;aspect-ratio:4/3;background:#f8fafc;border-bottom:1px solid var(--line);padding:0;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.thumb .zoom{position:absolute;right:8px;bottom:8px;background:rgba(15,23,42,.75);color:#fff;font-size:12px;padding:4px 9px;border-radius:999px}
+.thumb.ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#94a3b8;
+  background:repeating-linear-gradient(45deg,#f8fafc,#f8fafc 10px,#f1f5f9 10px,#f1f5f9 20px)}
+.thumb.ph span{font-size:34px}
+.thumb.ph small{font-size:12px;text-align:center;line-height:1.35}
+.body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:9px;flex:1}
+.oemrow{display:flex;align-items:center;gap:8px}
+.oem{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:19px;font-weight:800;letter-spacing:.2px;word-break:break-all}
+.copy{margin-left:auto;flex:0 0 auto;font-size:12px;font-weight:700;padding:6px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.copy.done{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-bg)}
+.name{font-size:15px;font-weight:600;line-height:1.3}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--bg);color:#334155;border:1px solid var(--line)}
+.aft{font-size:12.5px;color:var(--muted);line-height:1.4}
+.aft b{color:#475569}
+.codes{display:flex;flex-direction:column;gap:5px}
+.crow{display:flex;gap:6px;align-items:flex-start;font-size:12px}
+.crow>span.lbl{flex:0 0 52px;color:var(--muted);font-weight:700;padding-top:3px;text-transform:uppercase;font-size:10.5px;letter-spacing:.4px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{padding:2px 8px;border-radius:6px;font-size:12px;font-weight:600;background:#f1f5f9;color:#334155}
+.chip.eng{background:var(--blue-bg);color:var(--blue)}
+.chip.more{background:none;color:var(--muted)}
+.stockrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.bin{font-weight:800;font-size:13px;padding:5px 10px;border-radius:8px;background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+.stock{font-weight:800;font-size:13px;padding:5px 10px;border-radius:8px}
+.stock.ok{background:var(--ok-bg);color:var(--ok)}
+.stock.bad{background:var(--bad-bg);color:var(--bad)}
+.stepper{margin-left:auto;display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stepper button{width:38px;height:36px;font-size:20px;font-weight:700;background:#fff}
+.stepper button:active{background:var(--bg)}
+.stepper button:disabled{opacity:.3}
+.stepper span{min-width:30px;text-align:center;font-weight:700;font-size:14px}
+.cardbtns{display:flex;gap:8px}
+.add{flex:1;height:42px;border-radius:10px;background:var(--brand);color:#fff;font-weight:700;font-size:14px}
+.add:hover{background:var(--brand-d)}
+.add.in{background:#fff;color:var(--brand);border:2px solid var(--brand)}
+.edit{width:60px;height:42px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:13px;color:#475569}
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty h3{color:var(--ink);margin:0 0 6px}
+.more-wrap{text-align:center;margin:18px 0}
+.btn{height:42px;padding:0 18px;border-radius:10px;font-weight:700;font-size:14px;background:#fff;border:1px solid var(--line)}
+.btn.pri{background:var(--brand);color:#fff;border-color:var(--brand)}
+.btn.dng{color:var(--bad);border-color:#fecaca;background:#fff}
+.btn.dng.arm{background:var(--bad);color:#fff;border-color:var(--bad)}
+.btn:disabled{opacity:.5}
+.foot{text-align:center;color:var(--muted);font-size:12px;padding:20px 0 30px}
+.foot a{color:var(--muted);text-decoration:underline;cursor:pointer}
+
+/* ---------- Overlays / modals ---------- */
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.6);display:none;align-items:center;justify-content:center;padding:12px;z-index:50}
+.overlay.open{display:flex}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:640px;max-height:94vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.mh{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:1}
+.mh h2{margin:0;font-size:18px}
+.x{width:36px;height:36px;border-radius:50%;font-size:22px;color:var(--muted)}
+.x:hover{background:var(--bg)}
+.mb{padding:16px 18px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mb .full{grid-column:1/-1}
+@media(max-width:560px){.mb{grid-template-columns:1fr}}
+.fld label{display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
+.fld input,.fld textarea{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font-size:16px;outline:none;background:#fff}
+.fld input:focus,.fld textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(225,29,72,.12)}
+.fld textarea{min-height:64px;resize:vertical}
+.fld .hint{font-size:12px;color:var(--muted);margin-top:3px}
+.prev{max-height:130px;max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:8px;display:block}
+.mf{display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:12px 18px 16px;border-top:1px solid var(--line);position:sticky;bottom:0;background:#fff}
+.mf .sp{margin-right:auto}
+.err{grid-column:1/-1;background:var(--bad-bg);color:var(--bad);padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600}
+
+/* ---------- Order drawer ---------- */
+.backdrop{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:55;display:none}
+.backdrop.open{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:#fff;z-index:60;transform:translateX(105%);
+  transition:transform .25s ease;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.25)}
+.drawer.open{transform:none}
+.dbody{flex:1;overflow:auto;padding:12px 14px}
+.bulk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-bottom:10px;flex-wrap:wrap}
+.bulk button{padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:12px}
+.oi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.oi .t{display:flex;justify-content:space-between;gap:8px}
+.oi .t b{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px}
+.oi .n{font-size:13px;color:#334155;margin-top:2px}
+.oi .s{font-size:12px;color:var(--muted);margin-top:2px}
+.oi .r{display:flex;align-items:center;gap:10px;margin-top:9px;flex-wrap:wrap}
+.qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.qty button{width:36px;height:36px;font-size:20px;font-weight:700}
+.qty input{width:48px;height:36px;border:0;text-align:center;font-weight:700;font-size:16px;outline:none;-moz-appearance:textfield}
+.qty input::-webkit-outer-spin-button,.qty input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-left:auto}
+.seg button{padding:8px 10px;font-size:12px;font-weight:700;background:#fff;color:#475569}
+.seg button.on{background:var(--navy);color:#fff}
+.rm{width:34px;height:34px;border-radius:8px;color:var(--bad);font-size:18px}
+.dfoot{border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.dfoot .row{display:flex;gap:8px}
+.dfoot .row .btn{flex:1}
+.link{font-size:12px;color:var(--muted);text-decoration:underline;text-align:center;cursor:pointer}
+.sum{font-size:13px;color:var(--muted);text-align:center}
+
+/* ---------- Lightbox ---------- */
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:80;display:none;flex-direction:column}
+.lb.open{display:flex}
+.lbbar{display:flex;align-items:center;gap:8px;padding:8px 12px;color:#fff;background:rgba(15,23,42,.9)}
+.lbbar .cap{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbbar button{min-width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;font-size:18px;font-weight:700;padding:0 10px}
+.stage{flex:1;position:relative;overflow:hidden;touch-action:none;cursor:grab}
+.stage img{position:absolute;left:50%;top:50%;max-width:100%;max-height:100%;user-select:none;-webkit-user-drag:none;transform:translate(-50%,-50%);transform-origin:center;background:#fff}
+.lbmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cbd5e1;text-align:center;padding:30px;pointer-events:none}
+.lbhint{position:absolute;bottom:10px;left:0;right:0;text-align:center;color:#94a3b8;font-size:12px;pointer-events:none}
+
+/* ---------- Login & toast ---------- */
+.login{position:fixed;inset:0;z-index:100;background:var(--navy);display:none;align-items:center;justify-content:center;padding:20px}
+.login.open{display:flex}
+.lcard{background:#fff;border-radius:18px;padding:28px 24px;width:100%;max-width:360px;text-align:center}
+.lcard h1{margin:0 0 4px;font-size:22px}
+.lcard p{margin:0 0 16px;color:var(--muted);font-size:14px}
+.lcard input{width:100%;height:50px;border:2px solid #cbd5e1;border-radius:12px;text-align:center;font-size:22px;letter-spacing:6px;outline:none;margin-bottom:10px}
+.lcard input:focus{border-color:var(--brand)}
+.lcard .btn{width:100%}
+.lerr{color:var(--bad);font-size:13px;font-weight:600;min-height:18px;margin-bottom:8px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,30px);background:var(--navy);color:#fff;
+  padding:11px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;transition:.25s;z-index:120;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.bad{background:var(--bad)}
+.spin{text-align:center;padding:60px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- Login -->
+<div class="login" id="login">
+  <form class="lcard" id="loginForm" autocomplete="off">
+    <h1 id="loginTitle">Parts Catalog</h1>
+    <p>Staff only. Enter the store PIN.</p>
+    <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" maxlength="30">
+    <div class="lerr" id="loginErr"></div>
+    <button class="btn pri" type="submit" id="loginBtn">Unlock</button>
+  </form>
+</div>
+
+<!-- Header -->
+<header class="hdr">
+  <div class="hdr-in">
+    <div class="brand"><i></i><span id="storeTitle"></span></div>
+    <div class="actions">
+      <button class="hbtn" id="refreshBtn" title="Reload from sheet" aria-label="Refresh">&#8635;</button>
+      <button class="hbtn primary" id="addPartBtn"><span class="long">+ Add New Part</span><span class="short">+ Add</span></button>
+      <button class="hbtn" id="orderBtn">Order List<span class="cnt" id="orderCnt">0</span></button>
+    </div>
+    <div class="searchbox">
+      <span class="ico">&#128269;</span>
+      <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="Search OEM no., aftermarket code, chassis (NCP91), engine (1NZ-FE), name...">
+      <button class="clr" id="clrBtn" hidden aria-label="Clear">&times;</button>
+    </div>
+  </div>
+  <nav class="pills" id="pills"></nav>
+</header>
+
+<main>
+  <div class="meta">
+    <span id="count">Loading...</span>
+    <label class="chk"><input type="checkbox" id="lowOnly"> Low / out of stock only</label>
+  </div>
+  <div id="grid" class="grid"></div>
+  <div class="more-wrap" id="moreWrap" hidden><button class="btn" id="moreBtn"></button></div>
+  <div class="foot">Tip: press <b>/</b> to jump to search &middot; <a id="lockLink">Lock this device</a></div>
+</main>
+
+<!-- Add / Edit modal -->
+<div class="overlay" id="editOv">
+  <form class="modal" id="editForm" autocomplete="off">
+    <div class="mh"><h2 id="editTitle">Add New Part</h2><button type="button" class="x" data-close="editOv" aria-label="Close">&times;</button></div>
+    <div class="mb">
+      <div class="err full" id="editErr" hidden></div>
+      <div class="fld"><label for="fOem">OEM Part Number *</label><input id="fOem" placeholder="04495-52040"></div>
+      <div class="fld"><label for="fName">Part Name *</label><input id="fName" placeholder="Rear Brake Shoe Set"></div>
+      <div class="fld"><label for="fCat">Category</label><input id="fCat" list="catList" placeholder="Brake Shoes"><datalist id="catList"></datalist></div>
+      <div class="fld"><label for="fBin">Shelf / Bin Location</label><input id="fBin" placeholder="Aisle 1 - Bin B04"></div>
+      <div class="fld full"><label for="fAft">Aftermarket Codes</label><textarea id="fAft" placeholder="MK K2342 / Akebono NN1079"></textarea><div class="hint">Separate with " / "</div></div>
+      <div class="fld"><label for="fChassis">Chassis / Frame Codes</label><input id="fChassis" placeholder="NCP91 / NCP131"></div>
+      <div class="fld"><label for="fEngine">Engine Codes</label><input id="fEngine" placeholder="1NZ-FE / 2NZ-FE"></div>
+      <div class="fld"><label for="fQty">Stock Quantity</label><input id="fQty" type="number" inputmode="numeric" min="0" value="0"></div>
+      <div class="fld full"><label for="fImg">Blueprint Image (Google Drive link)</label><input id="fImg" placeholder="https://drive.google.com/file/d/.../view?usp=sharing">
+        <div class="hint">In Drive: Share &rarr; General access &rarr; "Anyone with the link" (Viewer), then paste the link.</div>
+        <img class="prev" id="fPrev" hidden alt="">
+      </div>
+    </div>
+    <div class="mf">
+      <button type="button" class="btn dng sp" id="delBtn" hidden>Delete</button>
+      <button type="button" class="btn" data-close="editOv">Cancel</button>
+      <button type="submit" class="btn pri" id="saveBtn">Save Part</button>
+    </div>
+  </form>
+</div>
+
+<!-- Order drawer -->
+<div class="backdrop" id="drawerBd"></div>
+<aside class="drawer" id="drawer" aria-label="Order list">
+  <div class="mh"><h2>Order List</h2><button class="x" id="drawerClose" aria-label="Close">&times;</button></div>
+  <div class="dbody" id="dbody"></div>
+  <div class="dfoot">
+    <div class="sum" id="osum"></div>
+    <div class="row">
+      <button class="btn pri" id="copyOrder">Copy Order List</button>
+      <button class="btn" id="dlCsv">Download CSV</button>
+    </div>
+    <div class="row">
+      <button class="link" id="copyCsv" style="flex:1">Copy as CSV text instead</button>
+      <button class="link" id="clearOrder" style="flex:1;color:var(--bad)">Clear all</button>
+    </div>
+  </div>
+</aside>
+
+<!-- Lightbox -->
+<div class="lb" id="lb">
+  <div class="lbbar">
+    <div class="cap" id="lbCap"></div>
+    <button id="lbOut" aria-label="Zoom out">&minus;</button>
+    <button id="lbIn" aria-label="Zoom in">+</button>
+    <button id="lbReset" aria-label="Reset zoom">1&times;</button>
+    <button id="lbClose" aria-label="Close">&times;</button>
+  </div>
+  <div class="stage" id="stage">
+    <img id="lbImg" alt="Blueprint" draggable="false">
+    <div class="lbmsg" id="lbMsg">Loading blueprint...</div>
+    <div class="lbhint">Scroll or pinch to zoom &middot; drag to move &middot; double-tap to toggle</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+'use strict';
+
+var CFG = window.APP_CONFIG || {};
+var STORE = CFG.STORE_NAME || 'Parts Catalog';
+var PAGE = 60;
+var PRESET_CATS = ['Brake Shoes', 'Brake Pads', 'Filters', 'Engine & Gaskets', 'Suspension', 'Electrical'];
+var JAPAN = 'Japan OEM', OVERSEAS = 'Overseas/Aftermarket';
+
+var S = { pin: '', parts: [], map: {}, cat: 'All', q: '', low: false, shown: PAGE,
+          order: [], cfg: { lowStock: 2 }, pending: {}, lastLoad: 0, loading: false };
+
+var $ = function (id) { return document.getElementById(id); };
+
+/* ---------------- utils ---------------- */
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9faf]/g, ''); }
+function splitCodes(s) {
+  return String(s || '').split(/\s*[\/,;\u3001\u30fb\n]+\s*/).map(function (x) { return x.trim(); }).filter(Boolean);
+}
+function store(key, val) {
+  try { if (val === undefined) return localStorage.getItem(key); if (val === null) localStorage.removeItem(key); else localStorage.setItem(key, val); } catch (e) {}
+  return null;
+}
+var toastT;
+function toast(msg, bad) {
+  var t = $('toast'); t.textContent = msg; t.className = 'toast show' + (bad ? ' bad' : '');
+  clearTimeout(toastT); toastT = setTimeout(function () { t.className = 'toast' + (bad ? ' bad' : ''); }, 2200);
+}
+function copyText(text) {
+  return new Promise(function (resolve) {
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta);
+        ta.focus(); ta.select(); ta.setSelectionRange(0, 999999);
+        var ok = document.execCommand('copy'); document.body.removeChild(ta); resolve(!!ok);
+      } catch (e) { resolve(false); }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { resolve(true); }, fallback);
+      else fallback();
+    } catch (e) { fallback(); }
+  });
+}
+
+/* Google Drive share link -> directly viewable image URL */
+function driveId(u) {
+  var m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?(?:[^#]*&)?id=|uc\?(?:[^#]*&)?id=|thumbnail\?(?:[^#]*&)?id=)([\w-]{15,})/i);
+  if (!m) m = u.match(/(?:docs|drive)\.google\.com\/[^?#]*\/d\/([\w-]{15,})/i);
+  if (!m && /^[\w-]{20,}$/.test(u)) m = [0, u];
+  return m ? m[1] : null;
+}
+function imgUrl(url, w) {
+  url = String(url || '').trim(); if (!url) return '';
+  var id = driveId(url);
+  if (id) return 'https://drive.google.com/thumbnail?id=' + id + '&sz=w' + w;
+  return url;
+}
+window.imgFail = function (el) {
+  var th = el.closest('.thumb'); if (!th) return;
+  th.className = 'thumb ph'; th.setAttribute('data-act', 'edit');
+  th.innerHTML = '<span>&#9888;&#65039;</span><small>Image could not load.<br>Check Drive sharing is<br>"Anyone with the link"</small>';
+};
+
+/* ---------------- server ---------------- */
+function call(fn, args, ok, fail) {
+  var url = CFG.API_URL;
+  if (!url || url.indexOf('https://') !== 0) {
+    toast('Set API_URL in config.js first', true); if (fail) fail(new Error('no api')); return;
+  }
+  var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  var to = setTimeout(function () { if (ctrl) ctrl.abort(); }, 40000);
+  fetch(url, {
+    method: 'POST', redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // plain text = no CORS preflight
+    body: JSON.stringify({ fn: fn, args: args }),
+    signal: ctrl ? ctrl.signal : undefined
+  }).then(function (res) { return res.json(); }).then(function (r) {
+    clearTimeout(to);
+    if (r && r.ok === false && (r.error === 'AUTH' || r.error === 'LOCKED')) { logout(r.error); return; }
+    ok(r);
+  }).catch(function (e) {
+    clearTimeout(to);
+    if (fail) fail(e); else toast('Connection problem. Try again.', true);
+  });
+}
+function logout(reason) {
+  S.pin = ''; store('apPin', null); $('loginBtn').disabled = false;
+  $('loginErr').textContent = reason === 'LOCKED' ? 'Too many wrong attempts. Try again in 15 minutes.' : (reason === 'AUTH' ? 'Wrong PIN.' : '');
+  $('login').classList.add('open'); $('pinInput').value = ''; setTimeout(function () { $('pinInput').focus(); }, 50);
+}
+
+function load(silent) {
+  if (S.loading) return; S.loading = true;
+  if (!silent) $('grid').innerHTML = '<div class="spin">Loading parts...</div>';
+  call('api_getParts', [S.pin], function (r) {
+    S.loading = false;
+    if (!r || !r.ok) { toast((r && r.error) || 'Could not load parts', true); return; }
+    S.parts = r.parts; S.cfg = r.config || S.cfg; S.lastLoad = Date.now();
+    S.parts.forEach(indexPart); sortParts(); render();
+    $('login').classList.remove('open');
+  }, function () { S.loading = false; toast('Could not reach the server.', true); });
+}
+
+/* ---------------- data ---------------- */
+function indexPart(p) {
+  p._chassis = splitCodes(p.chassis); p._engine = splitCodes(p.engine);
+  p._h = [p.oem].concat(splitCodes(p.aftermarket), p._chassis, p._engine).map(norm)
+        .concat([norm(p.name), norm(p.category), norm(p.bin)]).join('|');
+  p._oemN = norm(p.oem);
+}
+function sortParts() {
+  S.parts.sort(function (a, b) {
+    return a.category.localeCompare(b.category) || a.name.localeCompare(b.name) || a.oem.localeCompare(b.oem);
+  });
+  S.map = {}; S.parts.forEach(function (p) { S.map[p.oem] = p; });
+}
+function tokens() { return S.q.split(/\s+/).map(norm).filter(Boolean); }
+function textFiltered() {
+  var tk = tokens(), qn = norm(S.q);
+  var list = S.parts.filter(function (p) {
+    for (var i = 0; i < tk.length; i++) if (p._h.indexOf(tk[i]) < 0) return false;
+    return true;
+  });
+  if (qn) {
+    var score = function (p) { return p._oemN === qn ? 0 : p._oemN.indexOf(qn) === 0 ? 1 : p._oemN.indexOf(qn) > 0 ? 2 : 3; };
+    list = list.map(function (p, i) { return { p: p, s: score(p), i: i }; })
+      .sort(function (a, b) { return a.s - b.s || a.i - b.i; }).map(function (x) { return x.p; });
+  }
+  return list;
+}
+
+/* ---------------- render ---------------- */
+function chips(list, cls, max) {
+  if (!list.length) return '<span class="chip" style="opacity:.5">-</span>';
+  var h = list.slice(0, max).map(function (c) { return '<span class="chip ' + cls + '">' + esc(c) + '</span>'; }).join('');
+  if (list.length > max) h += '<span class="chip more">+' + (list.length - max) + ' more</span>';
+  return h;
+}
+function stockInfo(p) {
+  var bad = p.qty <= S.cfg.lowStock;
+  return { cls: 'stock ' + (bad ? 'bad' : 'ok'), txt: p.qty === 0 ? 'Out of stock' : (bad ? 'Low: ' + p.qty : 'In stock: ' + p.qty) };
+}
+function orderItem(oem) { for (var i = 0; i < S.order.length; i++) if (S.order[i].oem === oem) return S.order[i]; return null; }
+
+function cardHtml(p) {
+  var im = imgUrl(p.image, 500), st = stockInfo(p), oi = orderItem(p.oem);
+  var thumb = im
+    ? '<button class="thumb" data-act="img" aria-label="View blueprint"><img loading="lazy" src="' + esc(im) + '" alt="" onerror="imgFail(this)"><span class="zoom">&#128269; Zoom</span></button>'
+    : '<button class="thumb ph" data-act="edit"><span>&#128295;</span><small>No blueprint image<br>Tap to attach one</small></button>';
+  return '<article class="card" data-oem="' + esc(p.oem) + '">' + thumb +
+    '<div class="body">' +
+      '<div class="oemrow"><div class="oem">' + esc(p.oem) + '</div><button class="copy" data-act="copy">Copy</button></div>' +
+      '<div class="name">' + esc(p.name) + '</div>' +
+      '<div><span class="badge">' + esc(p.category) + '</span></div>' +
+      (p.aftermarket ? '<div class="aft"><b>Aftermarket:</b> ' + esc(p.aftermarket) + '</div>' : '') +
+      '<div class="codes">' +
+        '<div class="crow"><span class="lbl">Chassis</span><div class="chips">' + chips(p._chassis, '', 6) + '</div></div>' +
+        '<div class="crow"><span class="lbl">Engine</span><div class="chips">' + chips(p._engine, 'eng', 6) + '</div></div>' +
+      '</div>' +
+      '<div class="stockrow">' +
+        (p.bin ? '<span class="bin">&#128205; ' + esc(p.bin) + '</span>' : '<span class="bin" style="opacity:.5">No bin set</span>') +
+        '<span class="' + st.cls + '" data-role="stock">' + st.txt + '</span>' +
+        '<div class="stepper"><button data-act="minus" aria-label="Decrease stock"' + (p.qty <= 0 ? ' disabled' : '') + '>&minus;</button><span data-role="qty">' + p.qty + '</span><button data-act="plus" aria-label="Increase stock">+</button></div>' +
+      '</div>' +
+      '<div class="cardbtns"><button class="add' + (oi ? ' in' : '') + '" data-act="add">' + (oi ? '&#10003; In list (' + oi.qty + ') &middot; add 1 more' : '+ Add to Order List') + '</button>' +
+      '<button class="edit" data-act="edit">Edit</button></div>' +
+    '</div></article>';
+}
+
+function render() {
+  $('storeTitle').textContent = STORE;
+  var base = textFiltered();
+  // category pills (counts reflect the text search)
+  var counts = {}; base.forEach(function (p) { counts[p.category] = (counts[p.category] || 0) + 1; });
+  var cats = PRESET_CATS.slice();
+  S.parts.forEach(function (p) { if (cats.indexOf(p.category) < 0) cats.push(p.category); });
+  if (S.cat !== 'All' && cats.indexOf(S.cat) < 0) S.cat = 'All';
+  var ph = '<button class="pill' + (S.cat === 'All' ? ' on' : '') + '" data-cat="All">All<small>' + base.length + '</small></button>';
+  cats.forEach(function (c) {
+    var n = counts[c] || 0;
+    ph += '<button class="pill' + (S.cat === c ? ' on' : '') + (n ? '' : ' zero') + '" data-cat="' + esc(c) + '">' + esc(c) + '<small>' + n + '</small></button>';
+  });
+  $('pills').innerHTML = ph;
+
+  var list = base.filter(function (p) {
+    return (S.cat === 'All' || p.category === S.cat) && (!S.low || p.qty <= S.cfg.lowStock);
+  });
+  $('count').textContent = list.length + ' part' + (list.length === 1 ? '' : 's') + (S.q ? ' matching "' + S.q + '"' : '');
+
+  var g = $('grid');
+  if (!list.length) {
+    var looksCode = /\d/.test(S.q);
+    g.innerHTML = '<div class="empty" style="grid-column:1/-1"><h3>No parts found</h3><p>' +
+      (S.parts.length ? 'Try fewer words, or check the code.' : 'The sheet has no parts yet.') +
+      '</p><button class="btn pri" id="emptyAdd">+ Add ' + (looksCode ? esc(S.q.toUpperCase()) : 'a new part') + '</button></div>';
+    $('moreWrap').hidden = true; return;
+  }
+  g.innerHTML = list.slice(0, S.shown).map(cardHtml).join('');
+  var left = list.length - S.shown;
+  $('moreWrap').hidden = left <= 0;
+  if (left > 0) $('moreBtn').textContent = 'Show more (' + left + ' left)';
+}
+
+function updateCard(p) {
+  var cards = $('grid').children;
+  for (var i = 0; i < cards.length; i++) {
+    if (cards[i].getAttribute('data-oem') !== p.oem) continue;
+    var st = stockInfo(p), s = cards[i].querySelector('[data-role=stock]');
+    if (s) { s.className = st.cls; s.textContent = st.txt; }
+    var q = cards[i].querySelector('[data-role=qty]'); if (q) q.textContent = p.qty;
+    var m = cards[i].querySelector('[data-act=minus]'); if (m) m.disabled = p.qty <= 0;
+  }
+}
+
+/* ---------------- stock +/- ---------------- */
+function adjust(p, d) {
+  if (d < 0 && p.qty <= 0) return;
+  p.qty = Math.max(0, p.qty + d); updateCard(p);
+  S.pending[p.oem] = (S.pending[p.oem] || 0) + 1;
+  var done = function () { S.pending[p.oem]--; };
+  call('api_adjustStock', [S.pin, p.oem, d], function (r) {
+    done();
+    if (r && r.ok) { if (!S.pending[p.oem]) { p.qty = r.qty; updateCard(p); } }
+    else { toast((r && r.error) || 'Stock not saved', true); load(true); }
+  }, function () { done(); toast('Stock change not saved. Check connection.', true); load(true); });
+}
+
+/* ---------------- order list ---------------- */
+function saveOrder() { store('apOrder', JSON.stringify(S.order)); }
+function loadOrder() { try { S.order = JSON.parse(store('apOrder') || '[]') || []; } catch (e) { S.order = []; } }
+function addOrder(p) {
+  var it = orderItem(p.oem);
+  if (it) it.qty += 1;
+  else S.order.push({ oem: p.oem, name: p.name, chassis: p.chassis, engine: p.engine, qty: 1, type: JAPAN });
+  saveOrder(); updateOrderBadge(); renderOrder();
+  var c = orderItem(p.oem);
+  toast(p.oem + ' in order list (x' + c.qty + ')');
+  var btns = $('grid').querySelectorAll('.card');
+  for (var i = 0; i < btns.length; i++) if (btns[i].getAttribute('data-oem') === p.oem) {
+    var b = btns[i].querySelector('[data-act=add]'); b.className = 'add in'; b.innerHTML = '&#10003; In list (' + c.qty + ') &middot; add 1 more';
+  }
+}
+function updateOrderBadge() { $('orderCnt').textContent = S.order.length; }
+function renderOrder() {
+  var b = $('dbody');
+  if (!S.order.length) { b.innerHTML = '<div class="empty"><h3>Order list is empty</h3><p>Tap "+ Add to Order List" on any part.</p></div>'; $('osum').textContent = ''; return; }
+  var h = '<div class="bulk">Set all to: <button data-bulk="' + JAPAN + '">Japan OEM</button><button data-bulk="' + OVERSEAS + '">Overseas/Aftermarket</button></div>';
+  S.order.forEach(function (o, i) {
+    var sub = [o.chassis, o.engine].filter(Boolean).join('  |  ');
+    h += '<div class="oi"><div class="t"><b>' + esc(o.oem) + '</b><button class="rm" data-ro="rm" data-i="' + i + '" aria-label="Remove">&#128465;</button></div>' +
+      '<div class="n">' + esc(o.name) + '</div>' + (sub ? '<div class="s">' + esc(sub) + '</div>' : '') +
+      '<div class="r"><div class="qty"><button data-ro="dec" data-i="' + i + '">&minus;</button>' +
+      '<input type="number" min="1" inputmode="numeric" value="' + o.qty + '" data-ro="qty" data-i="' + i + '">' +
+      '<button data-ro="inc" data-i="' + i + '">+</button></div>' +
+      '<div class="seg"><button data-ro="type" data-v="' + JAPAN + '" data-i="' + i + '" class="' + (o.type === JAPAN ? 'on' : '') + '">Japan OEM</button>' +
+      '<button data-ro="type" data-v="' + OVERSEAS + '" data-i="' + i + '" class="' + (o.type === OVERSEAS ? 'on' : '') + '">Overseas / Aftermarket</button></div></div></div>';
+  });
+  b.innerHTML = h;
+  var total = S.order.reduce(function (a, o) { return a + o.qty; }, 0);
+  var jp = S.order.filter(function (o) { return o.type === JAPAN; }).length;
+  $('osum').textContent = S.order.length + ' lines | ' + total + ' pcs | Japan OEM: ' + jp + ' | Overseas: ' + (S.order.length - jp);
+}
+function dateStr() { return new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
+function orderText() {
+  var out = ['*PARTS ORDER* - ' + STORE, dateStr(), ''];
+  [JAPAN, OVERSEAS].forEach(function (t) {
+    var items = S.order.filter(function (o) { return o.type === t; });
+    if (!items.length) return;
+    out.push('*' + t + '* (' + items.length + ' items)');
+    items.forEach(function (o, i) {
+      out.push((i + 1) + '. ' + o.oem + '  x' + o.qty);
+      var sub = [o.chassis, o.engine].filter(Boolean).join(' | ');
+      out.push('   ' + o.name + (sub ? ' (' + sub + ')' : ''));
+    });
+    out.push('');
+  });
+  out.push('Thank you!');
+  return out.join('\n');
+}
+function csvCell(v) { v = String(v == null ? '' : v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function orderCsv() {
+  var rows = [['OEM Number', 'Part Name', 'Chassis/Engine', 'Qty', 'Supplier Type']];
+  S.order.forEach(function (o) {
+    rows.push([o.oem, o.name, [o.chassis, o.engine].filter(Boolean).join(' | '), o.qty, o.type]);
+  });
+  return rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+}
+function openDrawer() { renderOrder(); $('drawer').classList.add('open'); $('drawerBd').classList.add('open'); }
+function closeDrawer() { $('drawer').classList.remove('open'); $('drawerBd').classList.remove('open'); }
+
+/* ---------------- add / edit modal ---------------- */
+var EDIT = { orig: '' };
+function openEditor(p, prefill) {
+  var d = p || prefill || {};
+  EDIT.orig = p ? p.oem : '';
+  $('editTitle').textContent = p ? 'Edit Part' : 'Add New Part';
+  $('fOem').value = d.oem || ''; $('fName').value = d.name || ''; $('fCat').value = d.category || (S.cat !== 'All' ? S.cat : '');
+  $('fBin').value = d.bin || ''; $('fAft').value = d.aftermarket || ''; $('fChassis').value = d.chassis || '';
+  $('fEngine').value = d.engine || ''; $('fQty').value = d.qty != null ? d.qty : 0; $('fImg').value = d.image || '';
+  $('editErr').hidden = true; $('delBtn').hidden = !p; $('delBtn').textContent = 'Delete'; $('delBtn').classList.remove('arm');
+  $('saveBtn').disabled = false; $('saveBtn').textContent = 'Save Part';
+  var cats = PRESET_CATS.slice(); S.parts.forEach(function (x) { if (cats.indexOf(x.category) < 0) cats.push(x.category); });
+  $('catList').innerHTML = cats.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('');
+  prevImg(); $('editOv').classList.add('open'); setTimeout(function () { $('fOem').focus(); }, 50);
+}
+function prevImg() {
+  var u = imgUrl($('fImg').value, 300), im = $('fPrev');
+  if (!u) { im.hidden = true; return; }
+  im.hidden = false; im.src = u; im.onerror = function () { im.hidden = true; };
+}
+function showEditErr(m) { var e = $('editErr'); e.textContent = m; e.hidden = false; $('editOv').querySelector('.modal').scrollTop = 0; }
+
+function saveForm(ev) {
+  ev.preventDefault();
+  var part = { oem: $('fOem').value, name: $('fName').value, category: $('fCat').value, bin: $('fBin').value,
+    aftermarket: $('fAft').value, chassis: $('fChassis').value, engine: $('fEngine').value,
+    qty: $('fQty').value, image: $('fImg').value };
+  if (!part.oem.trim()) return showEditErr('OEM part number is required.');
+  if (!part.name.trim()) return showEditErr('Part name is required.');
+  $('saveBtn').disabled = true; $('saveBtn').textContent = 'Saving...'; $('editErr').hidden = true;
+  call('api_savePart', [S.pin, part, EDIT.orig], function (r) {
+    $('saveBtn').disabled = false; $('saveBtn').textContent = 'Save Part';
+    if (!r || !r.ok) return showEditErr((r && r.error) || 'Could not save.');
+    var np = r.part; indexPart(np);
+    var idx = EDIT.orig ? S.parts.findIndex(function (x) { return x.oem === EDIT.orig; }) : -1;
+    if (idx >= 0) S.parts[idx] = np; else S.parts.push(np);
+    var oi = EDIT.orig && orderItem(EDIT.orig);
+    if (oi) { oi.oem = np.oem; oi.name = np.name; oi.chassis = np.chassis; oi.engine = np.engine; saveOrder(); renderOrder(); }
+    sortParts(); render(); closeModal('editOv');
+    toast(r.created ? 'Part added' : 'Part saved');
+  }, function () { $('saveBtn').disabled = false; $('saveBtn').textContent = 'Save Part'; showEditErr('Connection problem. Try again.'); });
+}
+function deletePart() {
+  var b = $('delBtn');
+  if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = 'Tap again to confirm'; setTimeout(function () { b.classList.remove('arm'); b.textContent = 'Delete'; }, 3500); return; }
+  b.disabled = true;
+  call('api_deletePart', [S.pin, EDIT.orig], function (r) {
+    b.disabled = false;
+    if (!r || !r.ok) return showEditErr((r && r.error) || 'Could not delete.');
+    S.parts = S.parts.filter(function (x) { return x.oem !== EDIT.orig; });
+    S.order = S.order.filter(function (o) { return o.oem !== EDIT.orig; }); saveOrder(); updateOrderBadge();
+    sortParts(); render(); closeModal('editOv'); toast('Part deleted');
+  }, function () { b.disabled = false; showEditErr('Connection problem. Try again.'); });
+}
+function closeModal(id) { $(id).classList.remove('open'); }
+
+/* ---------------- lightbox (zoom / pan / pinch) ---------------- */
+var LB = { s: 1, tx: 0, ty: 0, ptrs: {}, n: 0, dist: 0, mid: null, lastTap: 0, moved: 0 };
+function lbApply() { $('lbImg').style.transform = 'translate(-50%,-50%) translate(' + LB.tx + 'px,' + LB.ty + 'px) scale(' + LB.s + ')'; }
+function lbReset() { LB.s = 1; LB.tx = 0; LB.ty = 0; lbApply(); }
+function sp(x, y) { var r = $('stage').getBoundingClientRect(); return { x: x - (r.left + r.width / 2), y: y - (r.top + r.height / 2) }; }
+function lbZoom(ns, cx, cy) {
+  ns = Math.min(8, Math.max(1, ns)); var k = ns / LB.s;
+  LB.tx = cx - (cx - LB.tx) * k; LB.ty = cy - (cy - LB.ty) * k; LB.s = ns;
+  if (ns === 1) { LB.tx = 0; LB.ty = 0; } lbApply();
+}
+function openLightbox(p) {
+  var u = imgUrl(p.image, 2000); if (!u) return;
+  var img = $('lbImg'); $('lbCap').textContent = p.oem + '  -  ' + p.name;
+  $('lbMsg').style.display = 'flex'; $('lbMsg').textContent = 'Loading blueprint...'; img.style.visibility = 'hidden';
+  lbReset(); LB.ptrs = {}; LB.n = 0;
+  img.onload = function () { $('lbMsg').style.display = 'none'; img.style.visibility = 'visible'; };
+  img.onerror = function () { $('lbMsg').textContent = 'Image could not be loaded. Check the Drive file is shared as "Anyone with the link".'; };
+  img.src = u; $('lb').classList.add('open');
+}
+function closeLightbox() { $('lb').classList.remove('open'); $('lbImg').removeAttribute('src'); }
+function initLightbox() {
+  var st = $('stage');
+  st.addEventListener('wheel', function (e) {
+    e.preventDefault(); var p = sp(e.clientX, e.clientY); lbZoom(LB.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2), p.x, p.y);
+  }, { passive: false });
+  st.addEventListener('pointerdown', function (e) {
+    st.setPointerCapture(e.pointerId); LB.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; LB.n = Object.keys(LB.ptrs).length;
+    LB.moved = 0; if (LB.n === 2) { var a = pts(); LB.dist = a.dist; LB.mid = a.mid; }
+  });
+  st.addEventListener('pointermove', function (e) {
+    var prev = LB.ptrs[e.pointerId]; if (!prev) return;
+    var dx = e.clientX - prev.x, dy = e.clientY - prev.y; LB.moved += Math.abs(dx) + Math.abs(dy);
+    LB.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (LB.n === 1 && LB.s > 1) { LB.tx += dx; LB.ty += dy; lbApply(); }
+    else if (LB.n === 2) {
+      var a = pts(), m = sp(a.mid.x, a.mid.y);
+      if (LB.dist > 0) lbZoom(LB.s * (a.dist / LB.dist), m.x, m.y);
+      LB.tx += a.mid.x - LB.mid.x; LB.ty += a.mid.y - LB.mid.y; lbApply();
+      LB.dist = a.dist; LB.mid = a.mid;
+    }
+  });
+  function end(e) {
+    if (!LB.ptrs[e.pointerId]) return;
+    var wasOne = LB.n === 1; delete LB.ptrs[e.pointerId]; LB.n = Object.keys(LB.ptrs).length;
+    if (wasOne && LB.moved < 8) {
+      var now = Date.now();
+      if (now - LB.lastTap < 320) { var p = sp(e.clientX, e.clientY); lbZoom(LB.s > 1.05 ? 1 : 3, p.x, p.y); LB.lastTap = 0; } else LB.lastTap = now;
+    }
+  }
+  st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+  function pts() {
+    var k = Object.keys(LB.ptrs), a = LB.ptrs[k[0]], b = LB.ptrs[k[1]];
+    return { dist: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+  }
+  $('lbIn').onclick = function () { lbZoom(LB.s * 1.5, 0, 0); };
+  $('lbOut').onclick = function () { lbZoom(LB.s / 1.5, 0, 0); };
+  $('lbReset').onclick = lbReset; $('lbClose').onclick = closeLightbox;
+}
+
+/* ---------------- events ---------------- */
+function bind() {
+  var qEl = $('q'), t;
+  qEl.addEventListener('input', function () {
+    $('clrBtn').hidden = !qEl.value; clearTimeout(t);
+    t = setTimeout(function () { S.q = qEl.value.trim(); S.shown = PAGE; render(); }, 90);
+  });
+  $('clrBtn').onclick = function () { qEl.value = ''; S.q = ''; $('clrBtn').hidden = true; S.shown = PAGE; render(); qEl.focus(); };
+  $('pills').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cat]'); if (!b) return; S.cat = b.getAttribute('data-cat'); S.shown = PAGE; render();
+  });
+  $('lowOnly').onchange = function () { S.low = this.checked; S.shown = PAGE; render(); };
+  $('moreBtn').onclick = function () { S.shown += PAGE; render(); };
+  $('refreshBtn').onclick = function () { load(false); };
+  $('addPartBtn').onclick = function () { openEditor(null); };
+  $('orderBtn').onclick = openDrawer;
+  $('lockLink').onclick = function () { logout(''); };
+
+  $('grid').addEventListener('click', function (e) {
+    if (e.target.id === 'emptyAdd') { openEditor(null, /\d/.test(S.q) ? { oem: S.q.toUpperCase() } : null); return; }
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var card = b.closest('.card'); var p = card && S.map[card.getAttribute('data-oem')]; if (!p) return;
+    var a = b.getAttribute('data-act');
+    if (a === 'img') openLightbox(p);
+    else if (a === 'edit') openEditor(p);
+    else if (a === 'add') addOrder(p);
+    else if (a === 'plus') adjust(p, 1);
+    else if (a === 'minus') adjust(p, -1);
+    else if (a === 'copy') copyText(p.oem).then(function (ok) {
+      if (ok) { b.textContent = 'Copied \u2713'; b.classList.add('done'); setTimeout(function () { b.textContent = 'Copy'; b.classList.remove('done'); }, 1200); }
+      else toast('Copy blocked - select the code manually', true);
+    });
+  });
+
+  // modals
+  document.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = function () { closeModal(b.getAttribute('data-close')); }; });
+  $('editForm').addEventListener('submit', saveForm);
+  $('delBtn').onclick = deletePart;
+  $('fImg').addEventListener('input', prevImg);
+
+  // order drawer
+  $('drawerClose').onclick = closeDrawer; $('drawerBd').onclick = closeDrawer;
+  $('dbody').addEventListener('click', function (e) {
+    var bk = e.target.closest('[data-bulk]');
+    if (bk) { S.order.forEach(function (o) { o.type = bk.getAttribute('data-bulk'); }); saveOrder(); renderOrder(); return; }
+    var b = e.target.closest('[data-ro]'); if (!b || b.getAttribute('data-ro') === 'qty') return;
+    var i = +b.getAttribute('data-i'), o = S.order[i], a = b.getAttribute('data-ro'); if (!o) return;
+    if (a === 'rm') { S.order.splice(i, 1); updateOrderBadge(); render(); }
+    else if (a === 'inc') o.qty++;
+    else if (a === 'dec') o.qty = Math.max(1, o.qty - 1);
+    else if (a === 'type') o.type = b.getAttribute('data-v');
+    saveOrder(); renderOrder();
+  });
+  $('dbody').addEventListener('change', function (e) {
+    var el = e.target; if (el.getAttribute('data-ro') !== 'qty') return;
+    var o = S.order[+el.getAttribute('data-i')]; if (!o) return;
+    o.qty = Math.max(1, parseInt(el.value, 10) || 1); saveOrder(); renderOrder();
+  });
+  $('copyOrder').onclick = function () {
+    if (!S.order.length) return toast('Order list is empty', true);
+    copyText(orderText()).then(function (ok) { toast(ok ? 'Order list copied - paste into WhatsApp / Email' : 'Copy blocked by browser', !ok); });
+  };
+  $('copyCsv').onclick = function () {
+    if (!S.order.length) return toast('Order list is empty', true);
+    copyText(orderCsv()).then(function (ok) { toast(ok ? 'CSV text copied' : 'Copy blocked by browser', !ok); });
+  };
+  $('dlCsv').onclick = function () {
+    if (!S.order.length) return toast('Order list is empty', true);
+    try {
+      var d = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      var name = 'order-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.csv';
+      var blob = new Blob(['\ufeff' + orderCsv()], { type: 'text/csv;charset=utf-8' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      toast('Downloading ' + name);
+    } catch (err) { toast('Download blocked - use "Copy as CSV text"', true); }
+  };
+  $('clearOrder').onclick = function () {
+    var b = this;
+    if (b.getAttribute('data-arm') !== '1') { b.setAttribute('data-arm', '1'); b.textContent = 'Tap again to clear'; setTimeout(function () { b.removeAttribute('data-arm'); b.textContent = 'Clear all'; }, 3000); return; }
+    S.order = []; saveOrder(); updateOrderBadge(); renderOrder(); render(); b.removeAttribute('data-arm'); b.textContent = 'Clear all';
+  };
+
+  // login
+  $('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault(); var pin = $('pinInput').value.trim(); if (!pin) return;
+    $('loginBtn').disabled = true; $('loginErr').textContent = '';
+    call('api_getParts', [pin], function (r) {
+      $('loginBtn').disabled = false;
+      if (r && r.ok) {
+        S.pin = pin; store('apPin', pin); S.parts = r.parts; S.cfg = r.config || S.cfg; S.lastLoad = Date.now();
+        S.parts.forEach(indexPart); sortParts(); render(); $('login').classList.remove('open');
+      } else $('loginErr').textContent = (r && r.error) || 'Error';
+    }, function () { $('loginBtn').disabled = false; $('loginErr').textContent = 'Could not reach the server. Check API_URL in config.js.'; });
+  });
+
+  // keyboard & focus
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if ($('lb').classList.contains('open')) closeLightbox();
+      else if ($('editOv').classList.contains('open')) closeModal('editOv');
+      else if ($('drawer').classList.contains('open')) closeDrawer();
+    } else if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); qEl.focus(); qEl.select(); }
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && S.pin && Date.now() - S.lastLoad > 60000) load(true);
+  });
+}
+
+/* ---------------- start ---------------- */
+document.title = STORE + ' - Parts';
+$('storeTitle').textContent = STORE; $('loginTitle').textContent = STORE;
+loadOrder(); updateOrderBadge(); bind(); initLightbox();
+S.pin = store('apPin') || '';
+if (S.pin) load(false); else logout('');
+if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+})();
+</script>
+</body>
+</html>
