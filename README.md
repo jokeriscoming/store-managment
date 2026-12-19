@@ -16,7 +16,7 @@ Files: `index.html` (the app), `config.js` (your 2 settings), `Code.gs` (goes in
 
 1. Go to https://sheets.new and name it **Parts Store Database**.
 2. Menu **Extensions > Apps Script**. Delete everything in `Code.gs` and paste the contents of this folder's **Code.gs**.
-3. At the top of that file change **`STAFF_PIN`** from `2468` to your own PIN (6+ characters is better) and set `STORE_NAME`.
+3. At the top of that file change **`STAFF_PIN`** from `****` to your own PIN (6+ characters is better) and set `STORE_NAME`.
 4. Click **Save**, choose the function **`setup`** in the dropdown, click **Run**, and approve the permission prompts
    (Advanced > Go to project > Allow). A `Parts` tab appears with headers and 4 sample parts.
    - Already have your own list? Paste it into the `Parts` tab under the same 9 headers
